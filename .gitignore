@@ -5,6 +5,10 @@ obj/
 *.user
 TestResults/
 
+# NuGet (packages.config)
+/packages/
+/server/packages/
+
 # Node / клиент
 node_modules/
 dist/
