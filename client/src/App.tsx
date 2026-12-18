@@ -1,16 +1,75 @@
-import { useState } from "react";
-import { Heart } from "lucide-react";
-import { LessonCard, typeLabels } from "./components/LessonCard";
-import { lessons } from "./lessons";
-import type { Lesson } from "./types";
+import { useEffect, useRef, useState } from "react";
+import { Heart, Plus, RotateCw, Search, UserRound } from "lucide-react";
+import { useFetch } from "./api/useFetch";
+import { errorText } from "./api/ApiClient";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { LessonList } from "./components/LessonList";
+import { LessonForm } from "./components/LessonForm";
+import type { CardActions } from "./components/LessonCard";
+import { school, useSchool } from "./store/SchoolStore";
+import { typeLabels, type Lesson, type LessonDraft } from "./types";
 
 type Filter = "all" | Lesson["type"];
 const filters: Filter[] = ["all", "theory", "drive", "online"];
 
-export default function App() {
+export function selectLessons(lessons: readonly Lesson[], query: string, filter: Filter) {
+  const part = query.trim().toLowerCase();
+  return lessons.filter(lesson =>
+    (filter === "all" || lesson.type === filter) && lesson.topic.toLowerCase().includes(part)
+  ).sort((a, b) => {
+    const left = a.startsAt + a.id;
+    const right = b.startsAt + b.id;
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
+}
+
+function FileCatalog() {
+  const { data, error, retry } = useFetch<Lesson[]>("/items.json");
+  return <Catalog lessons={data ?? []} loading={!data && !error} error={error} reload={retry} />;
+}
+
+function OnlineCatalog() {
+  const state = useSchool();
+  useEffect(() => { void school.load(); }, []);
+  return <Catalog lessons={state.lessons} loading={state.loading}
+    error={state.error} reload={() => school.load()} state={state} />;
+}
+
+type Props = {
+  lessons: readonly Lesson[];
+  loading: boolean;
+  error: string;
+  reload: () => void;
+  state?: ReturnType<typeof useSchool>;
+};
+
+function Catalog({ lessons, loading, error, reload, state }: Props) {
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [favorites, setFavorites] = useState<string[]>([]);
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [mineOnly, setMineOnly] = useState(false);
+  const [selected, setSelected] = useState("");
+  const [message, setMessage] = useState("");
+  const [editor, setEditor] = useState<{ lesson?: Lesson } | null>(null);
+  const studentId = selected || state?.students[0]?.id || "";
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  function booking(id: string) {
+    return state?.enrollments.find(e => e.lessonId === id && e.studentId === studentId && !e.cancelledAt);
+  }
+
+  const visible = selectLessons(lessons, query, filter).filter(lesson =>
+    (!savedOnly || favorites.includes(lesson.id)) && (!mineOnly || booking(lesson.id))
+  );
+
+  function reset() {
+    setQuery("");
+    setFilter("all");
+    setSavedOnly(false);
+    setMineOnly(false);
+    setMessage("");
+  }
 
   function toggleFavorite(id: string) {
     setFavorites(previous => previous.includes(id)
@@ -18,57 +77,118 @@ export default function App() {
       : [...previous, id]);
   }
 
-  function showCatalog() {
-    setOnlyFavorites(false);
-    setFilter("all");
+  function edit(lesson?: Lesson) {
+    setEditor({ lesson });
+    dialog.current?.showModal();
   }
 
-  const visible = lessons.filter(lesson =>
-    (filter === "all" || lesson.type === filter) &&
-    (!onlyFavorites || favorites.includes(lesson.id))
-  );
+  async function save(draft: LessonDraft) {
+    await school.save(draft, editor?.lesson?.id);
+    dialog.current?.close();
+    reset();
+  }
 
-  return (
-    <>
-      <header>
-        <div className="wrap bar">
-          <button className="brand" onClick={showCatalog} aria-label="Все занятия">
-            <img src="/berry.svg" alt="" />Klubnika Cars
+  async function run(action: () => Promise<void>) {
+    setMessage("");
+    try { await action(); }
+    catch (reason) {
+      setMessage(errorText(reason));
+      reload();
+    }
+  }
+
+  function actions(lesson: Lesson): CardActions | undefined {
+    if (!state) return;
+    const entry = booking(lesson.id);
+    return {
+      instructor: state.instructors.find(i => i.id === lesson.instructorId)?.name ?? "",
+      booked: Boolean(entry),
+      pending: state.pending,
+      onBooking: () => run(() => entry ? school.cancel(entry.id) : school.enroll(lesson.id, studentId)),
+      onEdit: () => edit(lesson),
+      onDelete: () => {
+        if (window.confirm("Удалить занятие «" + lesson.topic + "»?")) {
+          void run(async () => {
+            await school.remove(lesson.id);
+            setFavorites(ids => ids.filter(id => id !== lesson.id));
+          });
+        }
+      },
+    };
+  }
+
+  return <>
+    <header>
+      <div className="wrap bar">
+        <button className="brand" onClick={reset} aria-label="Все занятия">
+          <img src="/berry.svg" alt="" />Klubnika Cars
+        </button>
+        <span className="school">Автошкола</span>
+        <nav>
+          {state && <button aria-pressed={mineOnly} onClick={() => { reset(); setMineOnly(!mineOnly); }}>
+            Мои записи
+          </button>}
+          <button aria-pressed={savedOnly} onClick={() => { reset(); setSavedOnly(!savedOnly); }}>
+            <Heart /> Избранное <span>{lessons.filter(l => favorites.includes(l.id)).length}</span>
           </button>
-          <span className="school">Автошкола</span>
-          <button className="saved" aria-pressed={onlyFavorites}
-            onClick={() => { setOnlyFavorites(!onlyFavorites); setFilter("all"); }}>
-            <Heart /> Избранное <span>{favorites.length}</span>
-          </button>
+        </nav>
+        {state && state.students.length > 0 && <label className="person">
+          <UserRound />
+          <select aria-label="Ученик" value={studentId} disabled={state.pending}
+            onChange={event => { setSelected(event.target.value); setMessage(""); }}>
+            {state.students.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>}
+      </div>
+    </header>
+    <main className="wrap">
+      <div className="heading">
+        <h1>{mineOnly ? "Мои записи" : savedOnly ? "Избранное" : "Каталог занятий"}</h1>
+        {state && <button className="primary" onClick={() => edit()} disabled={state.pending || Boolean(error)}>
+          <Plus /> Добавить занятие
+        </button>}
+      </div>
+      <div className="toolbar">
+        <div className="filters" role="group" aria-label="Вид занятия">
+          {filters.map(type => <button key={type} onClick={() => setFilter(type)} aria-pressed={type === filter}>
+            {type === "all" ? "Все" : typeLabels[type]}
+          </button>)}
         </div>
-      </header>
-      <main className="wrap">
-        <div className="heading">
-          <h1>{onlyFavorites ? "Избранное" : "Каталог занятий"}</h1>
-          <div className="filters" role="group" aria-label="Вид занятия">
-            {filters.map(type => (
-              <button key={type} onClick={() => setFilter(type)} aria-pressed={type === filter}>
-                {type === "all" ? "Все" : typeLabels[type]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <section className="catalog" aria-label="Занятия">
-          {visible.map(lesson => (
-            <LessonCard key={lesson.id} lesson={lesson}
-              favorite={favorites.includes(lesson.id)}
-              onToggle={() => toggleFavorite(lesson.id)} />
-          ))}
-          {visible.length === 0 && (
-            <div className="empty">
-              <Heart />
-              <h2>{favorites.length ? "В этой категории пока пусто" : "Здесь появятся избранные занятия"}</h2>
-              <p>Нажмите на сердечко в каталоге, чтобы добавить занятие в избранное до перезагрузки страницы.</p>
-              <button onClick={showCatalog}>Показать все занятия</button>
-            </div>
-          )}
-        </section>
-      </main>
-    </>
-  );
+        <label className="search"><Search />
+          <input type="search" aria-label="Поиск по теме" placeholder="Поиск по теме" value={query}
+            onChange={event => setQuery(event.target.value)} />
+        </label>
+        <button className="refresh" title="Обновить" aria-label="Обновить" disabled={loading || state?.pending}
+          onClick={() => { setMessage(""); reload(); }}><RotateCw /></button>
+      </div>
+      {message && <p role="alert">{message}</p>}
+      <ErrorBoundary>
+        <LessonList>
+          {loading ? <LessonList.Empty>Загрузка…</LessonList.Empty>
+            : error ? <LessonList.Empty>
+              <p role="alert">{error}</p><button className="outline" onClick={reload}>Повторить</button>
+              {state && <p><a href="/?file=1">Открыть пять примеров из файла</a></p>}
+            </LessonList.Empty>
+            : visible.length === 0 ? <LessonList.Empty>
+              <h2>{lessons.length ? "Занятий по этому фильтру нет" : "Каталог пуст"}</h2>
+              {lessons.length ? <button className="outline" onClick={reset}>Показать все занятия</button>
+                : <p>{state ? "Добавьте первое занятие." : "Проверьте содержимое items.json."}</p>}
+            </LessonList.Empty>
+            : visible.map(lesson => <LessonList.Row key={lesson.id} lesson={lesson} actions={actions(lesson)}
+              favorite={favorites.includes(lesson.id)} onToggle={() => toggleFavorite(lesson.id)} />)}
+        </LessonList>
+      </ErrorBoundary>
+      <dialog ref={dialog} aria-labelledby="form-title" onClose={() => setEditor(null)}
+        onCancel={event => { if (state?.pending) event.preventDefault(); }}>
+        {editor && state && <ErrorBoundary>
+          <LessonForm lesson={editor.lesson} instructors={state.instructors}
+            onSave={save} onClose={() => dialog.current?.close()} />
+        </ErrorBoundary>}
+      </dialog>
+    </main>
+  </>;
+}
+
+export default function App() {
+  return new URLSearchParams(location.search).has("file") ? <FileCatalog /> : <OnlineCatalog />;
 }
