@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="112" viewBox="0 0 650 112">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#1488df"/>
+      <stop offset="0.62" stop-color="#cbf4ff"/>
+    </linearGradient>
+    <linearGradient id="shine">
+      <stop stop-color="#004182"/>
+      <stop offset="1" stop-color="#004182" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="road" x2="0" y2="1">
+      <stop stop-color="#a8acb3"/>
+      <stop offset="1" stop-color="#303539"/>
+    </linearGradient>
+    <path id="fir" d="M0 0l-7 13h3l-7 12h5l-8 12h28L6 25h5L4 13h3z"/>
+    <path id="cloud" d="M0 0q1-12 21-10c4-24 44-25 46-5q23-6 28 8q28 0 30 7z"/>
+  </defs>
+  <rect width="650" height="112" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".8">
+    <use href="#cloud" x="195" y="46"/>
+    <use href="#cloud" transform="translate(422 34) scale(.63)"/>
+    <use href="#cloud" transform="translate(568 47) scale(1.3)"/>
+  </g>
+  <path fill="#3e8842" d="M0 53Q156 38 369 70Q518 65 650 39v73H0z"/>
+  <g fill="#135731">
+    <use href="#fir" x="239" y="30"/>
+    <use href="#fir" x="262" y="39"/>
+    <use href="#fir" x="279" y="46"/>
+    <use href="#fir" x="519" y="32"/>
+    <use href="#fir" x="493" y="38"/>
+    <use href="#fir" x="473" y="42"/>
+    <use href="#fir" x="632" y="18"/>
+  </g>
+  <path fill="#88b927" d="M0 56Q400 88 650 49v63H0z"/>
+  <path fill="#538e08" d="M0 63L365 71 90 112H0zM408 71l242-10v12z"/>
+  <path fill="url(#road)" d="M357 70h41l220 42H119z"/>
+  <path fill="white" d="M358 70l-206 42h17l192-42zm37 0 178 42h17L398 70zM376 71h3l1 3h-5zm-2 6h7l2 5h-11zm-4 10h15l4 10h-23zm-7 18h29l3 7h-35z"/>
+  <rect width="315" height="112" fill="url(#shine)"/>
+  <rect x="545" y="78" width="7" height="34" fill="#505050"/>
+  <rect x="546" y="78" width="3" height="34" fill="#d2d3d5"/>
+  <path d="M548 10l-45 76h90z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M548 10l-45 76h90z" fill="#fff" stroke="#da0000" stroke-width="8" stroke-linejoin="round"/>
+  <text x="548" y="75" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="39">У</text>
+</svg>

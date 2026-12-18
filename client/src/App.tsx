@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Heart, Plus, RotateCw, Search, UserRound } from "lucide-react";
+
 import { useFetch } from "./api/useFetch";
 import { errorText } from "./api/ApiClient";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -119,21 +119,15 @@ function Catalog({ lessons, loading, error, reload, state }: Props) {
 
   return <>
     <header>
-      <div className="wrap bar">
-        <button className="brand" onClick={reset} aria-label="Все занятия">
-          <img src="/berry.svg" alt="" />Klubnika Cars
-        </button>
-        <span className="school">Автошкола</span>
-        <nav>
-          {state && <button aria-pressed={mineOnly} onClick={() => { reset(); setMineOnly(!mineOnly); }}>
-            Мои записи
-          </button>}
-          <button aria-pressed={savedOnly} onClick={() => { reset(); setSavedOnly(!savedOnly); }}>
-            <Heart /> Избранное <span>{lessons.filter(l => favorites.includes(l.id)).length}</span>
-          </button>
-        </nav>
-        {state && state.students.length > 0 && <label className="person">
-          <UserRound />
+      <button className="brand" onClick={reset} aria-label="Все занятия">
+        <img src="/berry.svg" alt="" />
+        <span><small>Автошкола</small>Klubnika Cars</span>
+      </button>
+      <div className="bar">
+        <button className="link" disabled={loading || state?.pending}
+          onClick={() => { setMessage(""); reload(); }}>Обновить</button>
+        <span>Показано {visible.length} из {lessons.length}</span>
+        {state && state.students.length > 0 && <label>Ученик
           <select aria-label="Ученик" value={studentId} disabled={state.pending}
             onChange={event => { setSelected(event.target.value); setMessage(""); }}>
             {state.students.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -141,51 +135,64 @@ function Catalog({ lessons, loading, error, reload, state }: Props) {
         </label>}
       </div>
     </header>
-    <main className="wrap">
-      <div className="heading">
-        <h1>{mineOnly ? "Мои записи" : savedOnly ? "Избранное" : "Каталог занятий"}</h1>
-        {state && <button className="primary" onClick={() => edit()} disabled={state.pending || Boolean(error)}>
-          <Plus /> Добавить занятие
-        </button>}
-      </div>
-      <div className="toolbar">
-        <div className="filters" role="group" aria-label="Вид занятия">
+    <div className="page">
+      <aside>
+        <nav className="panel">
+          <h2>Меню сайта</h2>
+          <button aria-pressed={!mineOnly && !savedOnly} onClick={reset}>Каталог занятий</button>
+          {state && <button aria-pressed={mineOnly} onClick={() => { reset(); setMineOnly(!mineOnly); }}>
+            Мои записи
+          </button>}
+          <button aria-pressed={savedOnly} onClick={() => { reset(); setSavedOnly(!savedOnly); }}>
+            Избранное ({lessons.filter(l => favorites.includes(l.id)).length})
+          </button>
+        </nav>
+        <div className="panel filters" role="group" aria-label="Вид занятия">
+          <h2>Вид занятия</h2>
           {filters.map(type => <button key={type} onClick={() => setFilter(type)} aria-pressed={type === filter}>
             {type === "all" ? "Все" : typeLabels[type]}
           </button>)}
         </div>
-        <label className="search"><Search />
-          <input type="search" aria-label="Поиск по теме" placeholder="Поиск по теме" value={query}
-            onChange={event => setQuery(event.target.value)} />
-        </label>
-        <button className="refresh" title="Обновить" aria-label="Обновить" disabled={loading || state?.pending}
-          onClick={() => { setMessage(""); reload(); }}><RotateCw /></button>
-      </div>
-      {message && <p role="alert">{message}</p>}
-      <ErrorBoundary>
-        <LessonList>
-          {loading ? <LessonList.Empty>Загрузка…</LessonList.Empty>
-            : error ? <LessonList.Empty>
-              <p role="alert">{error}</p><button className="outline" onClick={reload}>Повторить</button>
-              {state && <p><a href="/?file=1">Открыть пять примеров из файла</a></p>}
-            </LessonList.Empty>
-            : visible.length === 0 ? <LessonList.Empty>
-              <h2>{lessons.length ? "Занятий по этому фильтру нет" : "Каталог пуст"}</h2>
-              {lessons.length ? <button className="outline" onClick={reset}>Показать все занятия</button>
-                : <p>{state ? "Добавьте первое занятие." : "Проверьте содержимое items.json."}</p>}
-            </LessonList.Empty>
-            : visible.map(lesson => <LessonList.Row key={lesson.id} lesson={lesson} actions={actions(lesson)}
-              favorite={favorites.includes(lesson.id)} onToggle={() => toggleFavorite(lesson.id)} />)}
-        </LessonList>
-      </ErrorBoundary>
-      <dialog ref={dialog} aria-labelledby="form-title" onClose={() => setEditor(null)}
-        onCancel={event => { if (state?.pending) event.preventDefault(); }}>
-        {editor && state && <ErrorBoundary>
-          <LessonForm lesson={editor.lesson} instructors={state.instructors}
-            onSave={save} onClose={() => dialog.current?.close()} />
-        </ErrorBoundary>}
-      </dialog>
-    </main>
+        <div className="panel search">
+          <h2><label htmlFor="query">Поиск по теме</label></h2>
+          <input type="search" id="query" aria-label="Поиск по теме" placeholder="Поиск по теме" value={query} onChange={event => setQuery(event.target.value)} />
+          <button disabled={!query} onClick={() => setQuery("")}>Очистить</button>
+        </div>
+      </aside>
+      <main>
+        <div className="heading">
+          <h1>{mineOnly ? "Мои записи" : savedOnly ? "Избранное" : "Каталог занятий"}</h1>
+          {state && <button onClick={() => edit()} disabled={state.pending || Boolean(error)}>
+            Добавить занятие
+          </button>}
+        </div>
+        {message && <p role="alert">{message}</p>}
+        <ErrorBoundary>
+          <LessonList>
+            {loading ? <LessonList.Empty>Загрузка…</LessonList.Empty>
+              : error ? <LessonList.Empty>
+                <p role="alert">{error}</p><button className="outline" onClick={reload}>Повторить</button>
+                {state && <p><a href="/?file=1">Открыть пять примеров из файла</a></p>}
+              </LessonList.Empty>
+              : visible.length === 0 ? <LessonList.Empty>
+                <h2>{lessons.length ? "Занятий по этому фильтру нет" : "Каталог пуст"}</h2>
+                {lessons.length ? <button className="outline" onClick={reset}>Показать все занятия</button>
+                  : <p>{state ? "Добавьте первое занятие." : "Проверьте содержимое items.json."}</p>}
+              </LessonList.Empty>
+              : visible.map(lesson => <LessonList.Row key={lesson.id} lesson={lesson} actions={actions(lesson)}
+                favorite={favorites.includes(lesson.id)} onToggle={() => toggleFavorite(lesson.id)} />)}
+          </LessonList>
+        </ErrorBoundary>
+        <dialog ref={dialog} aria-labelledby="form-title" onClose={() => setEditor(null)}
+          onCancel={event => { if (state?.pending) event.preventDefault(); }}>
+          {editor && state && <ErrorBoundary>
+            <LessonForm lesson={editor.lesson} instructors={state.instructors}
+              onSave={save} onClose={() => dialog.current?.close()} />
+          </ErrorBoundary>}
+        </dialog>
+      </main>
+    </div>
+    <footer>Автошкола «Klubnika Cars» · г. Минск</footer>
   </>;
 }
 

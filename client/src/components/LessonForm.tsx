@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+
 import { ApiError, errorText } from "../api/ApiClient";
 import { typeLabels, type Lesson, type LessonDraft, type Person } from "../types";
 
@@ -87,7 +87,7 @@ export function LessonForm({ lesson, instructors, onSave, onClose }: Props) {
   return <form onSubmit={submit} noValidate>
     <div className="formTitle">
       <h2 id="form-title">{lesson ? "Изменить занятие" : "Новое занятие"}</h2>
-      <button type="button" aria-label="Закрыть" onClick={onClose} disabled={sending}><X /></button>
+      <button type="button" aria-label="Закрыть" onClick={onClose} disabled={sending}>×</button>
     </div>
     {field("topic", "Тема занятия", lesson?.topic)}
     <div className="pair">
