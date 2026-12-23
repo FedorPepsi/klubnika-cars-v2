@@ -1,0 +1,62 @@
+[
+  {
+    "id": "l-1",
+    "type": "theory",
+    "topic": "Правила ПДД",
+    "instructorId": "i-1",
+    "startsAt": "2027-02-01T09:00",
+    "durationMinutes": 90,
+    "price": 500,
+    "capacity": 20,
+    "seatsAvailable": 20,
+    "classroom": 122
+  },
+  {
+    "id": "l-2",
+    "type": "theory",
+    "topic": "Дорожные знаки и разметка",
+    "instructorId": "i-1",
+    "startsAt": "2027-02-01T10:30",
+    "durationMinutes": 90,
+    "price": 1500,
+    "capacity": 20,
+    "seatsAvailable": 20,
+    "classroom": 124
+  },
+  {
+    "id": "l-3",
+    "type": "drive",
+    "topic": "Параллельная парковка",
+    "instructorId": "i-2",
+    "startsAt": "2027-02-01T12:00",
+    "durationMinutes": 45,
+    "price": 1200,
+    "capacity": 1,
+    "seatsAvailable": 1,
+    "carBrand": "BMW"
+  },
+  {
+    "id": "l-4",
+    "type": "drive",
+    "topic": "Заезд в гараж",
+    "instructorId": "i-3",
+    "startsAt": "2027-02-01T13:00",
+    "durationMinutes": 45,
+    "price": 1000,
+    "capacity": 1,
+    "seatsAvailable": 1,
+    "carBrand": "Audi"
+  },
+  {
+    "id": "l-5",
+    "type": "online",
+    "topic": "Повторение ПДД",
+    "instructorId": "i-1",
+    "startsAt": "2027-02-01T17:00",
+    "durationMinutes": 90,
+    "price": 2000,
+    "capacity": 50,
+    "seatsAvailable": 50,
+    "url": "https://example.org/theory"
+  }
+]
