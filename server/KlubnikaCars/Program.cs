@@ -26,12 +26,40 @@ if (firstLab)
     return;
 }
 
+bool webDemo = args.Contains("--web-demo");
 var builder = WebApplication.CreateBuilder();
+if (webDemo)
+{
+    builder.Services.AddSingleton<DemoSessions>();
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped(services =>
+    {
+        var context = services.GetRequiredService<IHttpContextAccessor>().HttpContext!;
+        return services.GetRequiredService<DemoSessions>().Get(context);
+    });
+}
+else
+{
+    builder.Services.AddSingleton(school);
+}
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
 var app = builder.Build();
 app.Use(Endpoints.HandleErrors);
-Endpoints.Map(app, school);
+if (webDemo)
+{
+    // Выдаём cookie при загрузке страницы, до запросов из React.
+    app.UseDefaultFiles();
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path == "/index.html")
+            context.RequestServices.GetRequiredService<SchoolService>();
+        await next(context);
+    });
+    app.UseStaticFiles();
+    app.UseRouting();
+}
+Endpoints.Map(app);
 foreach (var lesson in school.Find()) Console.WriteLine(lesson);
 app.Run(address);

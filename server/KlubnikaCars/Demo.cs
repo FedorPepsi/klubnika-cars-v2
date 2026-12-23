@@ -4,7 +4,7 @@ namespace KlubnikaCars;
 
 public static class Demo
 {
-    public static SchoolService CreateSchool()
+    public static SchoolService CreateSchool(int? demoLimit = null)
     {
         var students = new MemoryRepository<Student>();
         students.Save(new Student("s-1", "Иван Иванов"));
@@ -17,7 +17,7 @@ public static class Demo
         instructors.Save(new Instructor("i-3", "Сергей Новиков", 3));
 
         return new SchoolService(new MemoryRepository<Lesson>(), students, instructors,
-            new MemoryRepository<Enrollment>(), new SchoolPolicy());
+            new MemoryRepository<Enrollment>(), new SchoolPolicy(), demoLimit);
     }
 
     public static void Seed(SchoolService school, bool firstLab = false)
@@ -26,7 +26,7 @@ public static class Demo
         school.Create(new("theory", "Дорожные знаки и разметка", "i-1", "2027-02-01T10:30", 90, 1500, 20, Classroom: 124));
         school.Create(new("drive", "Параллельная парковка", "i-2", "2027-02-01T12:00", 45, 1200, 1, CarBrand: "BMW"));
         school.Create(new("drive", "Заезд в гараж", "i-3", "2027-02-01T13:00", 45, 1000, 1, CarBrand: "Audi"));
-        school.Create(new("online", "Повторение ПДД", "i-1", "2027-02-01T17:00", 90, 2000, 50, Url: "https://meet.google.com/abc-defg-hij"));
+        school.Create(new("online", "Повторение ПДД", "i-1", "2027-02-01T17:00", 90, 2000, 50, Url: "https://example.org/theory"));
         if (firstLab) return;
 
         school.Create(new("drive", "Разворот в три приёма", "i-2", "2027-02-02T09:00", 45, 800, 1, CarBrand: "Škoda"));

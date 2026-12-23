@@ -4,38 +4,38 @@ namespace KlubnikaCars;
 
 public static class Endpoints
 {
-    public static void Map(WebApplication app, SchoolService school)
+    public static void Map(WebApplication app)
     {
-        app.MapGet("/api/people", () => new
+        app.MapGet("/api/people", (SchoolService school) => new
         {
             students = school.Students.Select(x => new PersonDto(x.Id, x.Name)),
             instructors = school.Instructors.Select(x => new PersonDto(x.Id, x.Name))
         });
 
-        app.MapGet("/api/lessons", (string? q) => school.Find(q ?? "").Select(LessonDto.From));
-        app.MapGet("/api/lessons/{id}", (string id) => LessonDto.From(school.Get(id)));
-        app.MapPost("/api/lessons", (JsonElement body) =>
+        app.MapGet("/api/lessons", (SchoolService school, string? q) => school.Find(q ?? "").Select(LessonDto.From));
+        app.MapGet("/api/lessons/{id}", (SchoolService school, string id) => LessonDto.From(school.Get(id)));
+        app.MapPost("/api/lessons", (SchoolService school, JsonElement body) =>
         {
             var lesson = school.Create(new Input(body).Lesson());
             return Results.Created($"/api/lessons/{lesson.Id}", LessonDto.From(lesson));
         });
-        app.MapPatch("/api/lessons/{id}", (string id, JsonElement body) =>
+        app.MapPatch("/api/lessons/{id}", (SchoolService school, string id, JsonElement body) =>
             LessonDto.From(school.Update(id, new Input(body).Lesson)));
-        app.MapDelete("/api/lessons/{id}", (string id) =>
+        app.MapDelete("/api/lessons/{id}", (SchoolService school, string id) =>
         {
             school.Delete(id);
             return Results.NoContent();
         });
 
-        app.MapGet("/api/enrollments", () => school.Enrollments().Select(EnrollmentDto.From));
-        app.MapGet("/api/enrollments/{id}", (string id) => EnrollmentDto.From(school.GetEnrollment(id)));
-        app.MapPost("/api/enrollments", (JsonElement body) =>
+        app.MapGet("/api/enrollments", (SchoolService school) => school.Enrollments().Select(EnrollmentDto.From));
+        app.MapGet("/api/enrollments/{id}", (SchoolService school, string id) => EnrollmentDto.From(school.GetEnrollment(id)));
+        app.MapPost("/api/enrollments", (SchoolService school, JsonElement body) =>
         {
             var input = new Input(body).Enrollment();
             var entry = school.Enroll(input.LessonId, input.StudentId);
             return Results.Created($"/api/enrollments/{entry.Id}", EnrollmentDto.From(entry));
         });
-        app.MapPost("/api/enrollments/{id}/cancel", (string id) => EnrollmentDto.From(school.Cancel(id)));
+        app.MapPost("/api/enrollments/{id}/cancel", (SchoolService school, string id) => EnrollmentDto.From(school.Cancel(id)));
         app.MapFallback(() => Results.NotFound(new ErrorDto("NOT_FOUND", "Маршрут не найден.")));
     }
 

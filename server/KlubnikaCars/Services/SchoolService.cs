@@ -5,7 +5,7 @@ public class SchoolService(
     IRepository<Student> students,
     IRepository<Instructor> instructors,
     IRepository<Enrollment> enrollments,
-    ISchoolPolicy policy)
+    ISchoolPolicy policy, int? demoLimit = null)
 {
     private readonly object gate = new();
     private int lessonNumber;
@@ -44,6 +44,8 @@ public class SchoolService(
     {
         lock (gate)
         {
+            if (lessonNumber >= demoLimit)
+                throw new ConflictError("Достигнут лимит занятий в демонстрационной версии.");
             Lesson lesson = Save($"l-{lessonNumber + 1}", draft);
             lessonNumber++;
             return lesson;
@@ -98,6 +100,8 @@ public class SchoolService(
             Lesson lesson = lessons.Get(lessonId);
             students.Get(studentId);
             policy.CheckEnrollment(lesson, studentId, enrollments.All());
+            if (enrollmentNumber >= demoLimit)
+                throw new ConflictError("Достигнут лимит записей в демонстрационной версии.");
             if (!lesson.Enroll()) throw new ConflictError("Свободных мест нет.");
 
             var entry = new Enrollment($"e-{++enrollmentNumber}", lessonId, studentId, DateTimeOffset.UtcNow);
