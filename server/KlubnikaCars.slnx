@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/School.Tests.csproj" />
+  </Folder>
+  <Project Path="KlubnikaCars/KlubnikaCars.csproj" Id="5fd8fee7-0c68-4bca-b1c4-52157234dc28" />
+</Solution>
