@@ -13,7 +13,7 @@ function Details({ lesson }: { lesson: Lesson }) {
     case "drive":
       return <span>{lesson.carBrand}</span>;
     case "online":
-      return <a href={lesson.url} target="_blank" rel="noreferrer">Встреча</a>;
+      return <a href={lesson.url} target="_blank" rel="noreferrer">{lesson.url.startsWith("https://example.org/") ? "Пример ссылки" : "Встреча"}</a>;
     default: {
       const unknownType: never = lesson;
       throw new Error("Неизвестный вид занятия " + JSON.stringify(unknownType));

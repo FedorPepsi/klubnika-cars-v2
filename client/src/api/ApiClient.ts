@@ -14,7 +14,8 @@ export class ApiError extends Error {
     const { status } = response;
     const body = await response.json().catch(() => null);
     if (!body?.code || !body?.message) {
-      // При остановке API прокси Vite может вернуть пустой ответ 500.
+      if (status === 413) return new ApiError(status, "TOO_LARGE", "Слишком много текста. Сократите поля формы.");
+      if (status === 429) return new ApiError(status, "BUSY", "Слишком много запросов. Повторите через несколько секунд.");
       if (status >= 500) return new ApiError(status, "OFFLINE", "Сервер недоступен. Проверьте запуск API.");
       return new ApiError(status, "UNKNOWN", "Ошибка HTTP " + status);
     }
