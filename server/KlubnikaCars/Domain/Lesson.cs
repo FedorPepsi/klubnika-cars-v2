@@ -1,90 +1,74 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.Remoting.Metadata.W3cXsd2001;
-using System.Text;
-using System.Threading.Tasks;
+using System.Globalization;
 
-namespace KlubnikaCars
+namespace KlubnikaCars;
+
+// Значения до назначения идентификатора. Такую же запись можно передать из консоли.
+public record LessonDraft(string Type, string Topic, string InstructorId, string StartsAt,
+    int DurationMinutes, int Price, int Capacity, int? Classroom = null,
+    string? CarBrand = null, string? Url = null);
+
+public abstract class Lesson : IIdentifiable, IComparable<Lesson>
 {
-    public abstract class Lesson
+    public const string DateFormat = "yyyy-MM-dd'T'HH:mm";
+    private int occupied;
+
+    public string Id { get; }
+    public LessonDraft Data { get; }
+    public DateTime Start { get; }
+    public DateTime End => Start.AddMinutes(Data.DurationMinutes);
+    public int SeatsAvailable => Data.Capacity - occupied;
+    public abstract string Details { get; }
+
+    protected Lesson(string id, LessonDraft data)
     {
-        private string topic;
-        private int durationMinutes;
-        private int price;
+        if (string.IsNullOrWhiteSpace(data.Topic))
+            throw new ValidationError("topic", "Укажите тему занятия.");
+        if (string.IsNullOrWhiteSpace(data.InstructorId))
+            throw new ValidationError("instructorId", "Выберите инструктора.");
+        if (!DateTime.TryParseExact(data.StartsAt, DateFormat, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime start))
+            throw new ValidationError("startsAt", "Укажите дату и время.");
+        if (data.DurationMinutes <= 0 || data.DurationMinutes > (DateTime.MaxValue - start).TotalMinutes)
+            throw new ValidationError("durationMinutes", "Укажите допустимую длительность больше нуля.");
+        if (data.Price < 0)
+            throw new ValidationError("price", "Цена не может быть отрицательной.");
+        if (data.Capacity < 1)
+            throw new ValidationError("capacity", "Нужно хотя бы одно место.");
 
-        public Lesson(string topic, int durationMinutes, int price)
-        {
-
-            if (string.IsNullOrWhiteSpace(topic))
-                throw new ArgumentException("Тема занятия не может быть пустой");
-
-            if (durationMinutes <= 0)
-                throw new ArgumentException("Длительность занятия должна быть больше нуля");
-
-            if (price < 0)
-                throw new ArgumentException("Цена не может быть отрицательной");
-
-            this.topic = topic;
-            this.durationMinutes = durationMinutes;
-            this.price = price;
-        }
-
-        public virtual string Describe()
-        {
-            return $"Тема:{topic}, Продолжительность:{durationMinutes} мин., Стоимость:{price} руб.";
-        }
+        Id = id;
+        Data = data with { Topic = data.Topic.Trim() };
+        Start = start;
     }
 
-    public class TheoryLesson : Lesson 
-    {
-        private int audience;
-        public TheoryLesson(int audience, int durationMinutes, string topic, int price) : base(topic, durationMinutes, price) 
-        {
-            if (audience <= 0)
-                throw new ArgumentException("аудитория не может быть отрицательной, а также = 0!");
+    // Данные неизменяемы, счётчик копируется по значению. Тип наследника сохраняется.
+    public Lesson Copy() => (Lesson)MemberwiseClone();
 
-            this.audience = audience;
-        }
-        public override string Describe()
-        {
-            return $"Теортическое занятие: Аудитория:{audience}, " + base.Describe();
-        }
+    public bool Enroll()
+    {
+        if (SeatsAvailable == 0) return false;
+        occupied++;
+        return true;
     }
 
-    public class DriveLesson : Lesson
+    public void CancelEnrollment()
     {
-        private string carBrand;
-
-        public DriveLesson(string carBrand, string topic, int durationMinutes, int price) : base(topic, durationMinutes,price)
-        {
-            if (string.IsNullOrWhiteSpace(carBrand))
-                throw new ArgumentException("У Бибики должна быть марка!");
-
-            this.carBrand = carBrand;
-        }
-
-        public override string Describe()
-        {
-            return base.Describe() + $"Марка машины: {carBrand}";
-        }
+        if (occupied == 0) throw new ConflictError("Нет записи для отмены.");
+        occupied--;
     }
 
-    public class OnlineLesson : Lesson
+    // Сначала время, затем уникальный идентификатор. Тот же порядок в браузере.
+    public int CompareTo(Lesson? other)
     {
-        private string URL;
-
-        public OnlineLesson (string URL, string topic, int durationMinutes, int price) : base(topic,durationMinutes,price)
-        {
-            if (string.IsNullOrWhiteSpace(URL))
-                throw new ArgumentException("Ссылка не может быть пустой!");
-
-            this.URL = URL;
-        }
-
-        public override string Describe()
-        {
-            return base.Describe() + $"URL: {URL}";
-        }
+        if (other is null) return 1;
+        int byTime = Start.CompareTo(other.Start);
+        return byTime != 0 ? byTime : string.CompareOrdinal(Id, other.Id);
     }
+
+    public static bool operator <(Lesson a, Lesson b) => a.CompareTo(b) < 0;
+    public static bool operator >(Lesson a, Lesson b) => a.CompareTo(b) > 0;
+    public virtual string Describe() =>
+        $"{Id} | {Start:dd.MM.yyyy HH:mm} | {Data.Topic} | {Details} | " +
+        $"{Data.DurationMinutes} мин | {Data.Price} руб. | свободно {SeatsAvailable} из {Data.Capacity}";
+
+    public override string ToString() => Describe();
 }
